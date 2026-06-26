@@ -1,0 +1,16 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--bg3);
+}
+.title { font-size: 18px; font-weight: 800; color: var(--gold); }
+.sub { font-size: 10px; color: var(--t2); margin-top: 1px; }
+.xpWrap { display: flex; align-items: center; gap: 10px; }
+.xpNum { font-size: 12px; font-weight: 700; color: var(--gold); text-align: right; }
+.xpTrack { width: 80px; height: 4px; background: var(--bg4); border-radius: 2px; margin: 4px 0; }
+.xpFill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius: 2px; transition: width 0.4s; }
+.xpSub { font-size: 9px; color: var(--t3); text-align: right; }
+.lvl { background: var(--accent); color: #fff; font-weight: 800; font-size: 13px; padding: 5px 11px; border-radius: 20px; }
