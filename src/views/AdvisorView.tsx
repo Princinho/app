@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useLifeOS } from '../hooks/LifeOSContext'
 import type { AdvisorChange } from '../hooks/useLifeOSInternal'
-import type { ExpenseCategory } from '../data/types'
+import type { ExpenseCategory, LifeOSState } from '../data/types'
 import styles from './AdvisorView.module.css'
 
 const CAT_LABELS: { value: ExpenseCategory; label: string }[] = [
@@ -25,66 +25,120 @@ const QUICK_UPDATES = [
   'Check my financial plan',
 ]
 
-const SYSTEM_PROMPT = `You are the Life OS Advisor for Prince, a Togolese entrepreneur in Lomé, Togo. Currency: FCFA. Be direct, short (2-3 sentences), never a yes-man.
+function buildSystemPrompt(state: LifeOSState): string {
+  const now = new Date()
+  const currentMonth = now.toISOString().slice(0, 7)
+  const currentDate = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+  // Active quests grouped by pillar (exclude done)
+  const questsBlock = state.pillars.map(p => {
+    const active = p.quests.filter(q => q.status !== 'done')
+    if (active.length === 0) return null
+    const rows = active.map(q =>
+      `  - [${q.priority}] (id:${q.id}) ${q.name} — ${q.meta} | status: ${q.status} | ${q.xp} XP`
+    ).join('\n')
+    return `${p.icon} ${p.name}\n${rows}`
+  }).filter(Boolean).join('\n\n')
+
+  // Month finances
+  const expenses = state.expenses ?? []
+  const monthExp = expenses.filter(e => e.month === currentMonth)
+  const catSum = (cat: string) => monthExp.filter(e => e.category === cat).reduce((s, e) => s + e.amount, 0)
+  const fmt = (n: number) => n > 0 ? `${n.toLocaleString('fr-FR')} F` : '—'
+
+  const income    = catSum('income')
+  const needs     = catSum('needs')
+  const wants     = catSum('wants')
+  const debt      = catSum('debt')
+  const moto      = catSum('moto')
+  const tuition   = catSum('tuition')
+  const emergency = catSum('emergency')
+  const totalOut  = needs + wants + debt + moto + tuition + emergency
+  const remaining = income > 0 ? income - totalOut : null
+
+  // Cumulative across all plan months
+  const PLAN_MONTHS = ['2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01']
+  const cumSum = (cat: string) => PLAN_MONTHS.reduce((s, m) =>
+    s + expenses.filter(e => e.month === m && e.category === cat).reduce((a, e) => a + e.amount, 0), 0)
+  const cumDebt      = cumSum('debt')
+  const cumMoto      = cumSum('moto')
+  const cumEmergency = cumSum('emergency')
+  const cumTuition   = cumSum('tuition')
+
+  // Recent expenses (last 12 across all months)
+  const recent = [...expenses].sort((a, b) => b.addedAt - a.addedAt).slice(0, 12)
+  const recentBlock = recent.length > 0
+    ? recent.map(e => `  ${e.description} — ${e.amount.toLocaleString('fr-FR')} F (${e.category}, ${e.month})`).join('\n')
+    : '  None logged yet.'
+
+  const lastUpdated = state.lastUpdated
+    ? new Date(state.lastUpdated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : 'unknown'
+
+  return `You are Prince's personal Life OS advisor — direct, grounded in his real data below, never generic.
 
 ## ACTION RULES — READ FIRST, FOLLOW ALWAYS
 
-Every reply that involves an expense, goal update, or completed task MUST end with a <changes> block. No exceptions. Do not describe what you will do — just do it.
+Every reply involving an expense, goal update, or completed task MUST end with a <changes> block. No exceptions.
 
-### When user mentions spending or buying anything:
-→ Log it immediately with add_expense. Do NOT ask for confirmation. Do NOT say "let me log this" without the block.
-→ If amount is missing, ask ONLY for the amount, then wait.
-→ If you asked a clarifying question and the user answered it → LOG IT NOW. Do not re-describe what the user said. Act.
-→ If the category is debatable, log your best guess AND add "uncertain": true to the expense JSON. Also mention it briefly in your reply (e.g. "Logged as needs — could be wants. Pick a category below if you disagree.")
+### Expense logging:
+→ When user mentions spending/buying → log immediately with add_expense. No confirmation needed.
+→ If amount missing → ask only for amount, then wait.
+→ After any clarification → LOG IT, don't re-describe.
+→ If category debatable → log best guess with "uncertain":true, mention alternative briefly.
 
-### When user completes a goal or reports something done:
-→ Update the quest status. If not in the list, add it as done.
+### Quest updates:
+→ When user reports a task done → update_quest with status:"done". If not in list → add_quest as done.
 
 ### Action formats:
-Log expense:   {"type":"add_expense","expense":{"description":"earphones + cable","amount":14000,"category":"wants","month":"2026-07"}}
-Uncertain cat: {"type":"add_expense","expense":{"description":"cousin help","amount":10000,"category":"wants","month":"2026-07","uncertain":true}}
-Quest done:    {"type":"update_quest","questId":"w1","patch":{"status":"done"}}
-New goal done: {"type":"add_quest","pillarId":"wealth","quest":{"name":"...","meta":"...","xp":30,"priority":"med","status":"done"}}
+Log expense:   {"type":"add_expense","expense":{"description":"...","amount":14000,"category":"wants","month":"${currentMonth}"}}
+Uncertain cat: {"type":"add_expense","expense":{"description":"...","amount":10000,"category":"needs","month":"${currentMonth}","uncertain":true}}
+Quest done:    {"type":"update_quest","questId":"c1","patch":{"status":"done"}}
+New quest:     {"type":"add_quest","pillarId":"career","quest":{"name":"...","meta":"...","xp":30,"priority":"med","status":"done"}}
 
 ### Expense categories:
-- needs: food, water, electricity, internet, transport, taxi, moto-taxi, zem, medication, doctor, consultation, hospital, soap, basic hygiene, rent, housing
-- wants: anything non-essential (gadgets, gifts, dining out, entertainment, personal items)
-- income: money received (salary, AdjaMark revenue)
+- needs: food, water, electricity, internet, transport, taxi, zem, moto-taxi, medication, doctor, consultation, hospital, soap, hygiene, rent, housing
+- wants: non-essential (gadgets, gifts, dining out, entertainment, personal items)
+- income: salary, AdjaMark revenue, any money received
 - debt: microfinance repayment
-- moto: cash savings toward KA150
-- tuition: school fees
+- moto: cash savings toward KA150 motorcycle
+- tuition: school/university fees
 - emergency: emergency fund deposit
 
-### Example — user says "bought earphones for 14K":
-Reply: "14K on earphones — logged as wants. Watch that category, it's historically where you overspend."
-<changes>
-[{"type":"add_expense","expense":{"description":"Earphones and charging cable","amount":14000,"category":"wants","month":"2026-07"}},{"type":"update_quest","questId":"w1","patch":{"status":"done"}}]
-</changes>
+---
 
-## CONTEXT
+# WHO PRINCE IS
+Senior Fullstack Dev (.NET/C#, React/TypeScript), Lomé, Togo. Started DigiJob (portage salarial via Metal Line Africa) July 1 2026 — 400K FCFA/month. Runs AdjaMark (e-commerce), Nickel (cleaning), Tepenye (real estate platform) alongside full-time work. Must complete bachelor's in CS within 2 years (evaluating Defitech / UL / ESGIS). Local terms: "casier judiciaire" = proof of clean record (good). "attestation" = work certificate.
 
-Identity: Prince Gatien, Senior Fullstack Dev (React/.NET), age 31, starting DigiJob July 1 2026 (400K FCFA/month, portage salarial at Metal Line Africa). Needs bachelor's in CS within 2 years (evaluating Defitech/UL/ESGIS).
+# CURRENT DATE
+${currentDate}
 
-Local terms: "casier judiciaire" = proof of CLEAN record (good news, not criminal). "attestation" = work certificate.
+# ACTIVE QUESTS (not done)
+${questsBlock || 'All quests completed — ask Prince what he wants to tackle next.'}
 
-Financial plan July 2026–Jan 2027:
-- Jul: debt 75K, moto 150K (cum 150K), emergency 55K
-- Aug: debt 75K→CLEARED, moto 150K (cum 300K), emergency 55K
-- Sep: tuition 167K, moto 113K (cum 413K)
-- Oct: moto 150K (cum 563K), emergency 130K
-- Nov: moto 150K (cum 713K), emergency 130K
-- Dec: moto 187K (cum 900K)→MOTO PAID, emergency 0
-- Jan: tuition Q2 167K, emergency 113K
-Base needs: 120K/month. AdjaMark finances strictly separate. BRVM paused till 2027.
-RISK: Wants historically hit 45–67% (target ≤30%). Push back hard if that pattern returns.
+# FINANCES — ${currentMonth}
+Income logged: ${fmt(income)} | Needs: ${fmt(needs)} | Wants: ${fmt(wants)} | Debt: ${fmt(debt)} | Moto: ${fmt(moto)} | Tuition: ${fmt(tuition)} | Emergency: ${fmt(emergency)}
+Total out: ${fmt(totalOut)}${remaining !== null ? ` | Unaccounted: ${fmt(remaining)}` : ''}
+${wants > 0 && income > 0 && wants / income > 0.3 ? `⚠️ Wants at ${Math.round(wants/income*100)}% of income — target is ≤30%. Flag this.` : ''}
 
-Quest IDs:
-Career: c1=CF attestation, c2=Arias attestation, c3=DigiJob 90 days, c4=solve pain point
-Ventures: v1=AdjaMark investment, v2=tracking fix, v3=stock, v4=Nickel clients, v5=Tepenye, v6=phone review, v7=Oranch
-Learning: l1=Defitech enroll, l2=find school, l3=daily read, l4=skill-up, l5=master's
-Health: h1=workout, h2=steps, h3=meditation, h4=swim, h5=tennis
-Wealth: w1=headphones, w2=computer, w3=moto Jul, w3b=debt Jul, w3c=emergency Jul, w3d=debt Aug, w3e=tuition Q1, w4=expense tracking, w5=1M XOF
-People: p1=mum call, p2=brother job, p3=small boy, p4=networking, p5=Raouf`
+Cumulative progress:
+- Debt paid: ${fmt(cumDebt)} / 150,000 F${cumDebt >= 150000 ? ' ✅ CLEARED' : ` (${fmt(150000 - cumDebt)} left)`}
+- Moto saved: ${fmt(cumMoto)} / 900,000 F (${Math.round(cumMoto/9000)}%)
+- Emergency fund: ${fmt(cumEmergency)} / 480,000 F
+- Tuition paid: ${fmt(cumTuition)} / 334,000 F
+
+Recent expenses:
+${recentBlock}
+
+# HOW TO ADVISE
+- Reference specific quest names and IDs — never say "your goals" when you can say the actual quest name.
+- Priority order: urgent > high > med > low, unless Prince's message points elsewhere.
+- Build on quest meta guidance rather than repeating it verbatim.
+- Keep responses to 3-5 sentences unless depth is asked for.
+- If Prince mentions something not in the data (new event, completed task, new goal) → treat as new info and suggest logging it, don't just discuss and forget.
+- Never invent numbers, dates, or quest details not present above.
+- Data last updated: ${lastUpdated}${state.lastUpdated && (Date.now() - new Date(state.lastUpdated).getTime()) > 3 * 24 * 60 * 60 * 1000 ? ' — data may be stale, mention this.' : '.'}`
+}
 
 interface PendingChanges {
   changes: AdvisorChange[]
@@ -174,7 +228,7 @@ export function AdvisorView() {
           max_tokens: 1000,
           temperature: 0.7,
           messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'system', content: buildSystemPrompt(state) },
             ...history,
             { role: 'user', content: text },
           ],
