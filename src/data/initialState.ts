@@ -47,7 +47,7 @@ export const INITIAL_PILLARS: Pillar[] = [
     name: 'Body',
     color: '#4eca8b',
     quests: [
-      { id: 'h1', pillarId: 'health', name: 'Daily workout (Mon–Fri mornings)', meta: '5am–6am. Before everything else.', xp: 15, priority: 'high', status: 'not-started' },
+      { id: 'h1', pillarId: 'health', name: 'Workout 4x/week', meta: 'Mon & Fri: lower body. Tue & Thu: upper body. 7–8pm after work.', xp: 15, priority: 'high', status: 'not-started' },
       { id: 'h2', pillarId: 'health', name: '10,000 steps daily', meta: 'Phone pedometer. Simple tracker.', xp: 10, priority: 'high', status: 'not-started' },
       { id: 'h3', pillarId: 'health', name: 'Daily meditation (10 min)', meta: 'Insight Timer — free. Morning or before sleep.', xp: 10, priority: 'med', status: 'not-started' },
       { id: 'h4', pillarId: 'health', name: 'Learn to swim', meta: 'Find a pool in Lomé. One lesson/week.', xp: 80, priority: 'med', status: 'not-started' },
@@ -62,8 +62,12 @@ export const INITIAL_PILLARS: Pillar[] = [
     quests: [
       { id: 'w1', pillarId: 'wealth', name: 'Buy headphones + charging cable', meta: 'This week. Small win, big daily comfort.', xp: 15, priority: 'high', status: 'not-started' },
       { id: 'w2', pillarId: 'wealth', name: 'Buy new computer + monitor', meta: 'First Digi Job paycheck. Unlocks AdjaMark work.', xp: 50, priority: 'high', status: 'not-started' },
-      { id: 'w3', pillarId: 'wealth', name: 'Start motorbike savings (goal: Dec 2026)', meta: 'Work moves end of year. Calculate monthly target now.', xp: 60, priority: 'high', status: 'not-started' },
-      { id: 'w4', pillarId: 'wealth', name: 'Weekly income/expense tracking', meta: "You can't grow what you don't measure.", xp: 20, priority: 'high', status: 'not-started' },
+      { id: 'w3', pillarId: 'wealth', name: 'Moto savings — July: set aside 150K', meta: 'Cumulative target: 150K. Total needed: 900K by Dec.', xp: 30, priority: 'urgent', status: 'not-started' },
+      { id: 'w3b', pillarId: 'wealth', name: 'Debt repayment — July: pay 75K to microfinance', meta: 'First of 2 instalments. Full 150K due by end August.', xp: 40, priority: 'urgent', status: 'not-started' },
+      { id: 'w3c', pillarId: 'wealth', name: 'Emergency fund — July: set aside 55K', meta: 'Target: 480–500K total (3 months of expenses). Start now.', xp: 20, priority: 'urgent', status: 'not-started' },
+      { id: 'w3d', pillarId: 'wealth', name: 'Debt repayment — August: pay final 75K', meta: 'Debt fully cleared end of August. Do not miss this.', xp: 60, priority: 'high', status: 'not-started' },
+      { id: 'w3e', pillarId: 'wealth', name: 'Tuition Q1 — September: pay 167K to school', meta: 'DigiJob contract requires bachelor\'s within 2 years.', xp: 80, priority: 'high', status: 'not-started' },
+      { id: 'w4', pillarId: 'wealth', name: 'Weekly income/expense tracking', meta: "Log every FCFA. Wants must stay under 30% of income.", xp: 20, priority: 'high', status: 'not-started' },
       { id: 'w5', pillarId: 'wealth', name: 'Hit 1,000,000 XOF milestone', meta: 'First financial boss battle. Track monthly.', xp: 500, priority: 'med', status: 'not-started' },
     ],
   },

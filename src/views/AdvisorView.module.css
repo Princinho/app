@@ -28,6 +28,14 @@
 
 .syncCode { font-size: 22px; font-weight: 800; letter-spacing: 4px; color: var(--gold); text-align: center; padding: 10px; background: var(--bg3); border-radius: 8px; }
 
+.recatBox { background: var(--bg3); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.recatLabel { font-size: 11px; color: var(--t2); line-height: 1.4; }
+.recatLabel b { color: var(--t1); }
+.recatChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.recatChip { background: var(--bg4); border: 1px solid var(--bg4); border-radius: 16px; padding: 5px 10px; font-size: 11px; color: var(--t2); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.recatChip:hover { border-color: var(--accent); color: var(--t1); }
+.recatChipActive { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
 .pendingCard { background: var(--bg3); border: 1px solid var(--gold); border-radius: 10px; padding: 12px; }
 .pendingTitle { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
 .pendingList { font-size: 11px; color: var(--t1); line-height: 1.8; white-space: pre-line; margin-bottom: 10px; }

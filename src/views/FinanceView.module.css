@@ -1,0 +1,70 @@
+.wrap { display: flex; flex-direction: column; gap: 12px; }
+
+.pageTitle { font-size: 18px; font-weight: 800; color: var(--gold); }
+.sub { font-size: 11px; color: var(--t3); margin-top: -8px; }
+
+/* Progress cards */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.card { background: var(--bg2); border-radius: 10px; padding: 12px 10px; display: flex; flex-direction: column; gap: 5px; }
+.cardLabel { font-size: 9px; font-weight: 700; color: var(--t3); text-transform: uppercase; letter-spacing: 0.5px; }
+.cardValue { font-size: 13px; font-weight: 800; line-height: 1.2; }
+.cardSub { font-size: 9px; color: var(--t3); }
+.barTrack { height: 4px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
+.barFill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+
+/* Tuition */
+.tuitionBar { background: rgba(124,111,205,0.12); border: 1px solid rgba(124,111,205,0.25); border-radius: 8px; padding: 9px 12px; font-size: 11px; color: var(--t2); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tuitionBar b { color: var(--t1); }
+
+/* Month tabs */
+.monthRow { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+.monthRow::-webkit-scrollbar { height: 0; }
+.monthBtn { flex-shrink: 0; background: var(--bg2); border: 1px solid var(--bg3); border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 600; color: var(--t2); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.monthBtn:active { opacity: 0.7; }
+.monthActive { border-color: var(--gold); color: var(--gold); }
+.monthDot { width: 6px; height: 6px; border-radius: 50%; }
+
+/* Detail */
+.detail { background: var(--bg2); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 0; }
+.detailTitle { font-size: 14px; font-weight: 800; color: var(--t1); margin-bottom: 10px; }
+.noActual { font-size: 11px; color: var(--t3); font-style: italic; margin-bottom: 8px; line-height: 1.5; }
+
+.sectionHdr { display: grid; grid-template-columns: 1fr 80px 80px 40px; font-size: 9px; font-weight: 700; color: var(--t3); text-transform: uppercase; padding: 0 0 8px; border-bottom: 1px solid var(--bg3); }
+.sectionHdr span:not(:first-child) { text-align: right; }
+
+.row { display: grid; grid-template-columns: 1fr 80px 80px 40px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--bg3); }
+.clickable { cursor: pointer; }
+.clickable:hover { background: rgba(255,255,255,0.02); border-radius: 4px; }
+.rowLabel { font-size: 11px; color: var(--t2); }
+.rowPlan { font-size: 11px; color: var(--t3); text-align: right; }
+.rowActual { font-size: 11px; font-weight: 700; text-align: right; }
+.rowStatus { text-align: right; font-size: 10px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+.expandIcon { font-size: 8px; color: var(--t3); }
+
+/* Expense drill-down */
+.expenseList { background: var(--bg3); border-radius: 6px; margin: 2px 0 6px; padding: 6px 10px; display: flex; flex-direction: column; gap: 5px; }
+.expenseItem { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+.expenseDesc { color: var(--t2); flex: 1; }
+.expenseAmt { color: var(--t1); font-weight: 600; flex-shrink: 0; margin-right: 8px; }
+.catSelect { background: var(--bg4); border: 1px solid var(--bg4); border-radius: 4px; color: var(--t3); font-size: 10px; padding: 2px 4px; cursor: pointer; flex-shrink: 0; margin-right: 4px; max-width: 90px; }
+.catSelect:focus { outline: none; border-color: var(--gold); color: var(--t1); }
+.deleteBtn { background: transparent; border: none; cursor: pointer; font-size: 13px; opacity: 0.4; padding: 2px 4px; border-radius: 4px; flex-shrink: 0; transition: opacity 0.15s; }
+.deleteBtn:hover { opacity: 1; background: rgba(224,92,92,0.15); }
+
+.divider { font-size: 9px; font-weight: 700; color: var(--t3); text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 0 2px; }
+
+.balance { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--t1); padding-top: 10px; border-top: 1px solid var(--bg3); margin-top: 4px; flex-wrap: wrap; }
+
+.hint { font-size: 10px; color: var(--t3); background: var(--bg2); border-radius: 8px; padding: 10px 12px; line-height: 1.55; }
+
+/* Desktop */
+@media (min-width: 768px) {
+  .cards { gap: 16px; }
+  .card { padding: 18px 16px; }
+  .cardLabel { font-size: 10px; }
+  .cardValue { font-size: 17px; }
+  .cardSub { font-size: 11px; }
+  .sectionHdr, .row { grid-template-columns: 1fr 110px 110px 50px; }
+  .rowLabel, .rowPlan, .rowActual { font-size: 13px; }
+  .expenseItem { font-size: 13px; }
+}

@@ -27,9 +27,23 @@ export interface ChatMessage {
   timestamp: number
 }
 
+export type ExpenseCategory = 'income' | 'needs' | 'wants' | 'debt' | 'moto' | 'tuition' | 'emergency'
+
+export interface Expense {
+  id: string
+  month: string           // "2026-07"
+  date?: string           // "2026-07-15" optional
+  description: string
+  amount: number
+  category: ExpenseCategory
+  addedAt: number
+}
+
 export interface LifeOSState {
   pillars: Pillar[]
   chatHistory: ChatMessage[]
   lastUpdated: string
   totalXpEarned: number
+  groqKey?: string
+  expenses?: Expense[]
 }

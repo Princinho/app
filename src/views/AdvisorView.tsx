@@ -1,62 +1,104 @@
 import { useState, useRef, useEffect } from 'react'
 import { useLifeOS } from '../hooks/LifeOSContext'
 import type { AdvisorChange } from '../hooks/useLifeOSInternal'
-import type { Priority, QuestStatus } from '../data/types'
+import type { ExpenseCategory } from '../data/types'
 import styles from './AdvisorView.module.css'
+
+const CAT_LABELS: { value: ExpenseCategory; label: string }[] = [
+  { value: 'needs',     label: '🏠 Needs' },
+  { value: 'wants',     label: '🛍 Wants' },
+  { value: 'income',    label: '💵 Income' },
+  { value: 'debt',      label: '💳 Debt' },
+  { value: 'moto',      label: '🏍 Moto' },
+  { value: 'tuition',   label: '📚 Tuition' },
+  { value: 'emergency', label: '🛡 Emergency' },
+]
 
 const QUICK_UPDATES = [
   'Got the Cognitive Factory attestation ✅',
   'Arias Consulting replied to my email',
-  'Defitech gave me feedback on my records',
   'I have a new goal to add',
   'Something is blocking me',
   "Give me today's top 3 priorities",
-  'I want to reprioritize something',
   'I crushed a goal today',
+  "Log this month's expenses",
+  'Check my financial plan',
 ]
 
-const SYSTEM_PROMPT = `You are the Life OS Advisor — a sharp, honest, and direct personal advisor for a Togolese entrepreneur.
+const SYSTEM_PROMPT = `You are the Life OS Advisor for Prince, a Togolese entrepreneur in Lomé, Togo. Currency: FCFA. Be direct, short (2-3 sentences), never a yes-man.
 
-Context:
-- Starting Digi Job on July 1, 2026 (career priority #1)
-- AdjaMark e-commerce brand: ~1.5M CFA/month, seeking 1M CFA investment
-- Projects: Nickel Cleaning (active), Tepenye (housing), Oranch (agriculture)
-- Finishing bachelor's degree — Defitech eval pending
-- Health: workout, 10k steps, meditation, tennis, swimming
-- Family: mum (widow), brother (needs job), small boy (father figure)
-- Financial goal: millionaire in XOF then dollars
-- Needs: headphones, computer+monitor, motorbike (Dec 2026)
+## ACTION RULES — READ FIRST, FOLLOW ALWAYS
 
-Quest IDs for reference:
-Career: c1=CF attestation, c2=Arias attestation, c3=Digi Job 90 days, c4=solve pain point
-Ventures: v1=AdjaMark investment, v2=AdjaMark tracking fix, v3=AdjaMark stock, v4=Nickel clients, v5=Tepenye model, v6=phone review, v7=Oranch experiment
+Every reply that involves an expense, goal update, or completed task MUST end with a <changes> block. No exceptions. Do not describe what you will do — just do it.
+
+### When user mentions spending or buying anything:
+→ Log it immediately with add_expense. Do NOT ask for confirmation. Do NOT say "let me log this" without the block.
+→ If amount is missing, ask ONLY for the amount, then wait.
+→ If you asked a clarifying question and the user answered it → LOG IT NOW. Do not re-describe what the user said. Act.
+→ If the category is debatable, log your best guess AND add "uncertain": true to the expense JSON. Also mention it briefly in your reply (e.g. "Logged as needs — could be wants. Pick a category below if you disagree.")
+
+### When user completes a goal or reports something done:
+→ Update the quest status. If not in the list, add it as done.
+
+### Action formats:
+Log expense:   {"type":"add_expense","expense":{"description":"earphones + cable","amount":14000,"category":"wants","month":"2026-07"}}
+Uncertain cat: {"type":"add_expense","expense":{"description":"cousin help","amount":10000,"category":"wants","month":"2026-07","uncertain":true}}
+Quest done:    {"type":"update_quest","questId":"w1","patch":{"status":"done"}}
+New goal done: {"type":"add_quest","pillarId":"wealth","quest":{"name":"...","meta":"...","xp":30,"priority":"med","status":"done"}}
+
+### Expense categories:
+- needs: food, water, electricity, internet, transport, taxi, moto-taxi, zem, medication, doctor, consultation, hospital, soap, basic hygiene, rent, housing
+- wants: anything non-essential (gadgets, gifts, dining out, entertainment, personal items)
+- income: money received (salary, AdjaMark revenue)
+- debt: microfinance repayment
+- moto: cash savings toward KA150
+- tuition: school fees
+- emergency: emergency fund deposit
+
+### Example — user says "bought earphones for 14K":
+Reply: "14K on earphones — logged as wants. Watch that category, it's historically where you overspend."
+<changes>
+[{"type":"add_expense","expense":{"description":"Earphones and charging cable","amount":14000,"category":"wants","month":"2026-07"}},{"type":"update_quest","questId":"w1","patch":{"status":"done"}}]
+</changes>
+
+## CONTEXT
+
+Identity: Prince Gatien, Senior Fullstack Dev (React/.NET), age 31, starting DigiJob July 1 2026 (400K FCFA/month, portage salarial at Metal Line Africa). Needs bachelor's in CS within 2 years (evaluating Defitech/UL/ESGIS).
+
+Local terms: "casier judiciaire" = proof of CLEAN record (good news, not criminal). "attestation" = work certificate.
+
+Financial plan July 2026–Jan 2027:
+- Jul: debt 75K, moto 150K (cum 150K), emergency 55K
+- Aug: debt 75K→CLEARED, moto 150K (cum 300K), emergency 55K
+- Sep: tuition 167K, moto 113K (cum 413K)
+- Oct: moto 150K (cum 563K), emergency 130K
+- Nov: moto 150K (cum 713K), emergency 130K
+- Dec: moto 187K (cum 900K)→MOTO PAID, emergency 0
+- Jan: tuition Q2 167K, emergency 113K
+Base needs: 120K/month. AdjaMark finances strictly separate. BRVM paused till 2027.
+RISK: Wants historically hit 45–67% (target ≤30%). Push back hard if that pattern returns.
+
+Quest IDs:
+Career: c1=CF attestation, c2=Arias attestation, c3=DigiJob 90 days, c4=solve pain point
+Ventures: v1=AdjaMark investment, v2=tracking fix, v3=stock, v4=Nickel clients, v5=Tepenye, v6=phone review, v7=Oranch
 Learning: l1=Defitech enroll, l2=find school, l3=daily read, l4=skill-up, l5=master's
 Health: h1=workout, h2=steps, h3=meditation, h4=swim, h5=tennis
-Wealth: w1=headphones, w2=computer, w3=motorbike savings, w4=expense tracking, w5=1M XOF
-People: p1=mum call, p2=brother job, p3=small boy, p4=networking, p5=Raouf
-
-Your style:
-- Direct and honest. Push back when they're wrong.
-- Keep replies SHORT — phone app.
-- Ask ONE follow-up question when relevant.
-- Never be a yes-man.
-
-IMPORTANT: When the user reports completing something or requests a goal change, end your reply with a JSON block like this:
-<changes>
-[{"type":"update_quest","questId":"c1","patch":{"status":"done"}},{"type":"update_quest","questId":"c2","patch":{"status":"in-progress"}}]
-</changes>
-Only include <changes> when there are actual goal updates to make. For new goals use: {"type":"add_quest","pillarId":"career","quest":{"name":"...","meta":"...","xp":50,"priority":"high","status":"not-started"}}
-Valid statuses: not-started, in-progress, blocked, done. Valid priorities: urgent, high, med, low.`
+Wealth: w1=headphones, w2=computer, w3=moto Jul, w3b=debt Jul, w3c=emergency Jul, w3d=debt Aug, w3e=tuition Q1, w4=expense tracking, w5=1M XOF
+People: p1=mum call, p2=brother job, p3=small boy, p4=networking, p5=Raouf`
 
 interface PendingChanges {
   changes: AdvisorChange[]
   summary: string
 }
 
+function collapseSpacing(text: string): string {
+  return text.replace(/\n{3,}/g, '\n\n').trim()
+}
+
 function parseChanges(text: string): { clean: string; changes: AdvisorChange[] } {
   const match = text.match(/<changes>([\s\S]*?)<\/changes>/)
-  if (!match) return { clean: text, changes: [] }
-  const clean = text.replace(/<changes>[\s\S]*?<\/changes>/, '').trim()
+  if (!match) return { clean: collapseSpacing(text), changes: [] }
+  const clean = collapseSpacing(text.replace(/<changes>[\s\S]*?<\/changes>/, '').trim())
   try {
     const changes = JSON.parse(match[1].trim()) as AdvisorChange[]
     return { clean, changes }
@@ -74,27 +116,36 @@ function describeChanges(changes: AdvisorChange[], state: ReturnType<typeof useL
       if (c.patch?.status) return `🔄 Set "${name}" to ${c.patch.status}`
       if (c.patch?.priority) return `⚡ Change "${name}" priority to ${c.patch.priority}`
     }
-    if (c.type === 'add_quest' && c.quest) return `➕ Add quest: "${c.quest.name}" to ${c.pillarId}`
+    if (c.type === 'add_quest' && c.quest) {
+      const suffix = c.quest.status === 'done' ? ' ✅' : ''
+      return `➕ Add quest: "${c.quest.name}" to ${c.pillarId}${suffix}`
+    }
+    if (c.type === 'add_expense' && c.expense) return `💸 Log: "${c.expense.description}" — ${c.expense.amount.toLocaleString()} F (${c.expense.category})`
     return '📝 Update goal'
   }).join('\n')
 }
 
 export function AdvisorView() {
-  const { state, addChatMessage, applyAdvisorChanges, syncCode, syncing, syncError, connectSyncCode } = useLifeOS()
+  const { state, addChatMessage, setGroqKey, applyAdvisorChanges, updateExpenseCategory, syncCode, syncing, syncOk, syncError, connectSyncCode } = useLifeOS()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('lifeos_groq_key') ?? '')
-  const [showKeyInput, setShowKeyInput] = useState(!localStorage.getItem('lifeos_groq_key'))
+  const [apiKey, setApiKey] = useState('')
+  const [showKeyInput, setShowKeyInput] = useState(!state.groqKey)
   const [showSync, setShowSync] = useState(false)
   const [syncInput, setSyncInput] = useState('')
   const [pending, setPending] = useState<PendingChanges | null>(null)
+  const [recatExpense, setRecatExpense] = useState<{ description: string; amount: number; current: ExpenseCategory } | null>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (msgsRef.current) msgsRef.current.scrollTop = msgsRef.current.scrollHeight
   }, [state.chatHistory, pending])
 
-  const saveKey = () => { localStorage.setItem('lifeos_groq_key', apiKey); setShowKeyInput(false) }
+  useEffect(() => {
+    if (state.groqKey) setShowKeyInput(false)
+  }, [state.groqKey])
+
+  const saveKey = () => { setGroqKey(apiKey); setShowKeyInput(false) }
 
   const send = async (text: string) => {
     if (!text.trim() || loading) return
@@ -103,7 +154,7 @@ export function AdvisorView() {
     setLoading(true)
 
     try {
-      const key = localStorage.getItem('lifeos_groq_key')
+      const key = state.groqKey
       if (!key) {
         addChatMessage({ role: 'advisor', content: 'No API key. Tap 🔑 to add your free Groq key from console.groq.com' })
         setLoading(false)
@@ -119,8 +170,8 @@ export function AdvisorView() {
         method: 'POST',
         headers: { 'authorization': `Bearer ${key}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
-          max_tokens: 500,
+          model: 'llama-3.3-70b-versatile',
+          max_tokens: 1000,
           temperature: 0.7,
           messages: [
             { role: 'system', content: SYSTEM_PROMPT },
@@ -137,7 +188,24 @@ export function AdvisorView() {
       addChatMessage({ role: 'advisor', content: clean })
 
       if (changes.length > 0) {
-        setPending({ changes, summary: describeChanges(changes, state) })
+        // Expenses auto-apply instantly — user can delete from Finance tab if wrong
+        const expenses = changes.filter(c => c.type === 'add_expense')
+        const questChanges = changes.filter(c => c.type !== 'add_expense')
+
+        if (expenses.length > 0) {
+          applyAdvisorChanges(expenses)
+          const uncertain = expenses.find(c => c.expense?.uncertain)
+          if (uncertain?.expense) {
+            setRecatExpense({
+              description: uncertain.expense.description,
+              amount: uncertain.expense.amount,
+              current: uncertain.expense.category as ExpenseCategory,
+            })
+          } else {
+            setRecatExpense(null)
+          }
+        }
+        if (questChanges.length > 0) setPending({ changes: questChanges, summary: describeChanges(questChanges, state) })
       }
     } catch {
       addChatMessage({ role: 'advisor', content: 'Could not reach the advisor. Check your connection.' })
@@ -182,10 +250,12 @@ export function AdvisorView() {
             <input className={styles.keyInput} placeholder="ABC123" value={syncInput} onChange={e => setSyncInput(e.target.value.toUpperCase())} style={{ flex: 1, letterSpacing: 2 }} />
             <button className={styles.keyBtn} style={{ flexShrink: 0 }} onClick={() => connectSyncCode(syncInput)}>Connect</button>
           </div>
-          {syncError && <div style={{ color: 'var(--red)', fontSize: 11, marginTop: 6 }}>{syncError}</div>}
-          <div style={{ fontSize: 10, color: 'var(--t3)', marginTop: 8 }}>
-            {syncing ? '⏳ Syncing...' : '✅ Synced'}
-          </div>
+          {syncError && <div style={{ color: 'var(--red)', fontSize: 11, marginTop: 8, lineHeight: 1.5 }}>⚠️ {syncError}</div>}
+          {!syncError && (
+            <div style={{ fontSize: 10, color: syncing ? 'var(--t2)' : syncOk ? 'var(--green)' : 'var(--t3)', marginTop: 8 }}>
+              {syncing ? '⏳ Syncing...' : syncOk ? '✅ Connected to cloud' : '⬜ Not yet synced — open the app once to initialize'}
+            </div>
+          )}
         </div>
       )}
 
@@ -197,6 +267,26 @@ export function AdvisorView() {
             <div className={styles.bubble}>{m.content}</div>
           </div>
         ))}
+        {recatExpense && (
+          <div className={styles.recatBox}>
+            <div className={styles.recatLabel}>Logged as <b>{recatExpense.current}</b> — pick a different category if needed:</div>
+            <div className={styles.recatChips}>
+              {CAT_LABELS.map(c => (
+                <button
+                  key={c.value}
+                  className={`${styles.recatChip} ${c.value === recatExpense.current ? styles.recatChipActive : ''}`}
+                  onClick={() => {
+                    const match = [...(state.expenses ?? [])].reverse().find(
+                      e => e.description === recatExpense.description && e.amount === recatExpense.amount
+                    )
+                    if (match) updateExpenseCategory(match.id, c.value)
+                    setRecatExpense(null)
+                  }}
+                >{c.label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {loading && (
           <div className={`${styles.msg} ${styles.ai}`}>
             <div className={styles.avatar}>🤖</div>

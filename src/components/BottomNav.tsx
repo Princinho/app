@@ -3,10 +3,11 @@ import styles from './BottomNav.module.css'
 interface Tab { id: string; icon: string; label: string }
 
 const TABS: Tab[] = [
-  { id: 'pillars', icon: '🏛', label: 'Pillars' },
-  { id: 'fire', icon: '🔥', label: 'Fire' },
-  { id: 'schedule', icon: '📅', label: 'Week' },
-  { id: 'advisor', icon: '🤖', label: 'Advisor' },
+  { id: 'pillars',  icon: '🏛',  label: 'Pillars'  },
+  { id: 'fire',    icon: '🔥',  label: 'Fire'     },
+  { id: 'finance', icon: '💰',  label: 'Finance'  },
+  { id: 'schedule',icon: '📅',  label: 'Week'     },
+  { id: 'advisor', icon: '🤖',  label: 'Advisor'  },
 ]
 
 interface Props { active: string; onChange: (id: string) => void }

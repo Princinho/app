@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import type { LifeOSState, Quest, ChatMessage } from '../data/types'
+import type { LifeOSState, Quest, ChatMessage, Expense } from '../data/types'
 import { INITIAL_PILLARS } from '../data/initialState'
 import { supabase } from '../lib/supabase'
 
@@ -13,13 +13,17 @@ function generateSyncCode(): string {
 function loadState(): LifeOSState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      return { ...parsed, expenses: parsed.expenses ?? [] }
+    }
   } catch {}
   return {
     pillars: INITIAL_PILLARS,
     chatHistory: [],
     lastUpdated: new Date().toISOString(),
     totalXpEarned: 0,
+    expenses: [],
   }
 }
 
@@ -32,6 +36,7 @@ export function useLifeOSInternal() {
   )
   const [syncing, setSyncing] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
+  const [syncOk, setSyncOk] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Persist sync code
@@ -49,6 +54,7 @@ export function useLifeOSInternal() {
     if (!supabase) return
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(async () => {
+      if (!supabase) return
       setSyncing(true)
       const { error } = await supabase.from('lifeos_state').upsert({
         sync_code: syncCode,
@@ -56,8 +62,8 @@ export function useLifeOSInternal() {
         updated_at: new Date().toISOString(),
       })
       setSyncing(false)
-      if (error) setSyncError('Sync failed')
-      else setSyncError(null)
+      if (error) { setSyncError('Sync failed — check Supabase table exists + RLS policy'); setSyncOk(false) }
+      else { setSyncError(null); setSyncOk(true) }
     }, 1500)
   }, [state, syncCode])
 
@@ -73,7 +79,8 @@ export function useLifeOSInternal() {
         .single()
       setSyncing(false)
       if (!error && data?.state) {
-        setState(data.state as LifeOSState)
+        const remote = data.state as LifeOSState
+        setState({ ...remote, expenses: remote.expenses ?? [] })
       }
     })()
   }, [syncCode])
@@ -89,11 +96,17 @@ export function useLifeOSInternal() {
       .single()
     setSyncing(false)
     if (!error && data?.state) {
-      setState(data.state as LifeOSState)
+      const remote = data.state as LifeOSState
+      setState({ ...remote, expenses: remote.expenses ?? [] })
       setSyncCode(upper)
       setSyncError(null)
+      setSyncOk(true)
     } else {
-      setSyncError('Code not found. Check it and try again.')
+      const msg = error?.message?.includes('relation')
+        ? 'Table not found — run the SQL setup in Supabase first.'
+        : 'Code not found. Make sure the other device has opened the app at least once.'
+      setSyncError(msg)
+      setSyncOk(false)
     }
   }, [])
 
@@ -135,11 +148,23 @@ export function useLifeOSInternal() {
     }))
   }, [])
 
+  const deleteExpense = useCallback((id: string) => {
+    setState(prev => ({ ...prev, expenses: (prev.expenses ?? []).filter(e => e.id !== id) }))
+  }, [])
+
+  const updateExpenseCategory = useCallback((id: string, category: Expense['category']) => {
+    setState(prev => ({ ...prev, expenses: (prev.expenses ?? []).map(e => e.id === id ? { ...e, category } : e) }))
+  }, [])
+
   const addChatMessage = useCallback((msg: Omit<ChatMessage, 'timestamp'>) => {
     setState(prev => ({
       ...prev,
       chatHistory: [...prev.chatHistory, { ...msg, timestamp: Date.now() }],
     }))
+  }, [])
+
+  const setGroqKey = useCallback((key: string) => {
+    setState(prev => ({ ...prev, groqKey: key }))
   }, [])
 
   // Apply a batch of advisor-proposed changes
@@ -166,6 +191,13 @@ export function useLifeOSInternal() {
                 : p
             ),
           }
+        } else if (change.type === 'add_expense' && change.expense) {
+          const newExpense: Expense = {
+            ...change.expense,
+            id: `e_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            addedAt: Date.now(),
+          }
+          next = { ...next, expenses: [...(next.expenses ?? []), newExpense] }
         }
       }
       return next
@@ -180,19 +212,24 @@ export function useLifeOSInternal() {
     urgentQuests,
     syncCode,
     syncing,
+    syncOk,
     syncError,
     connectSyncCode,
     updateQuestStatus,
     addQuest,
+    deleteExpense,
+    updateExpenseCategory,
     addChatMessage,
+    setGroqKey,
     applyAdvisorChanges,
   }
 }
 
 export interface AdvisorChange {
-  type: 'update_quest' | 'add_quest'
+  type: 'update_quest' | 'add_quest' | 'add_expense'
   questId?: string
   patch?: Partial<Quest>
   pillarId?: string
   quest?: Omit<Quest, 'id' | 'pillarId'>
+  expense?: Omit<Expense, 'id' | 'addedAt'> & { uncertain?: boolean }
 }

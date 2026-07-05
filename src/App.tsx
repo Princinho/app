@@ -5,6 +5,7 @@ import { PillarsView } from './views/PillarsView'
 import { FireView } from './views/FireView'
 import { ScheduleView } from './views/ScheduleView'
 import { AdvisorView } from './views/AdvisorView'
+import { FinanceView } from './views/FinanceView'
 import { LifeOSContext } from './hooks/LifeOSContext'
 import { useLifeOSInternal } from './hooks/useLifeOSInternal'
 import './App.css'
@@ -16,10 +17,11 @@ function AppInner() {
     <div className="app-shell">
       <Header />
       <main className="app-main">
-        {tab === 'pillars' && <PillarsView />}
-        {tab === 'fire' && <FireView />}
+        {tab === 'pillars'  && <PillarsView />}
+        {tab === 'fire'     && <FireView />}
+        {tab === 'finance'  && <FinanceView />}
         {tab === 'schedule' && <ScheduleView />}
-        {tab === 'advisor' && <AdvisorView />}
+        {tab === 'advisor'  && <AdvisorView />}
       </main>
       <BottomNav active={tab} onChange={setTab} />
     </div>
